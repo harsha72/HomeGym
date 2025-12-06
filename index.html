@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6-Day Home Strength Builder</title>
+    <link rel="manifest" href="manifest.json">
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .exercise-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .exercise-card:active {
+            transform: scale(0.98);
+        }
+        .tab-btn.active {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+        /* Custom scrollbar for horizontal tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen pb-20">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold">Home Strength Builder</h1>
+                <p class="text-xs text-blue-100 opacity-90">6-Day PPL Split</p>
+            </div>
+            <button onclick="toggleInfo()" class="text-white hover:bg-blue-700 p-2 rounded-full">
+                <i class="fas fa-info-circle text-xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Info Modal -->
+    <div id="infoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 relative">
+            <button onclick="toggleInfo()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Tips for Success</h2>
+            <div class="space-y-3 text-sm text-gray-600">
+                <p><i class="fas fa-dumbbell text-blue-500 mr-2"></i><strong>Progressive Overload:</strong> If an exercise feels too easy, slow down the movement (3 seconds down, 1 second up) or reduce rest time.</p>
+                <p><i class="fas fa-carrot text-orange-500 mr-2"></i><strong>Nutrition:</strong> Eat protein within 1 hour after your workout to help muscle repair.</p>
+                <p><i class="fas fa-bed text-purple-500 mr-2"></i><strong>Sleep:</strong> Muscles grow while you sleep, not while you train. Aim for 7-8 hours.</p>
+                <p><i class="fas fa-tint text-blue-400 mr-2"></i><strong>Hydration:</strong> Drink water before, during, and after your session.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-3xl mx-auto p-4">
+        
+        <!-- Day Selection Tabs -->
+        <div class="flex overflow-x-auto gap-2 mb-6 pb-2 no-scrollbar" id="dayTabs">
+            <!-- Tabs injected by JS -->
+        </div>
+
+        <!-- Timer Section -->
+        <div class="bg-white rounded-xl shadow-sm p-4 mb-6 border-l-4 border-green-500 flex justify-between items-center">
+            <div>
+                <h3 class="font-bold text-gray-700">Rest Timer</h3>
+                <p class="text-xs text-gray-500">Rest 60-90s between sets</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="timerDisplay" class="text-2xl font-mono font-bold text-gray-800">00:00</span>
+                <button onclick="startTimer(60)" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg text-sm font-semibold hover:bg-blue-200">60s</button>
+                <button onclick="startTimer(90)" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg text-sm font-semibold hover:bg-blue-200">90s</button>
+            </div>
+        </div>
+
+        <!-- Workout Display Area -->
+        <div id="workoutContainer" class="space-y-4">
+            <!-- Exercises injected by JS -->
+        </div>
+
+    </main>
+
+    <!-- Navigation / Floating Action Button -->
+    <div class="fixed bottom-6 right-6">
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg transition-transform transform hover:-translate-y-1">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA: Icons (SVG Strings) ---
+        const icons = {
+            pushup: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M20,80 L80,80" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="45" r="5" fill="#3b82f6"/><line x1="85" y1="45" x2="65" y2="55" stroke="#3b82f6" stroke-width="4"/><line x1="65" y1="55" x2="35" y2="55" stroke="#3b82f6" stroke-width="4"/><line x1="35" y1="55" x2="15" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="65" y1="55" x2="65" y2="80" stroke="#3b82f6" stroke-width="4" stroke-dasharray="4,4"/><path d="M60,55 Q50,45 60,35" fill="none" stroke="#ef4444" stroke-width="2" opacity="0.5"/></svg>`,
+            squat: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M20,85 L80,85" stroke="#cbd5e1" stroke-width="4"/><circle cx="50" cy="25" r="5" fill="#3b82f6"/><line x1="50" y1="30" x2="50" y2="55" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="55" x2="35" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="55" x2="65" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="35" x2="30" y2="45" stroke="#3b82f6" stroke-width="3"/><line x1="50" y1="35" x2="70" y2="45" stroke="#3b82f6" stroke-width="3"/></svg>`,
+            lunge: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,85 L90,85" stroke="#cbd5e1" stroke-width="4"/><circle cx="40" cy="25" r="5" fill="#3b82f6"/><line x1="40" y1="30" x2="40" y2="50" stroke="#3b82f6" stroke-width="4"/><line x1="40" y1="50" x2="20" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="40" y1="50" x2="70" y2="65" stroke="#3b82f6" stroke-width="4"/><line x1="70" y1="65" x2="70" y2="85" stroke="#3b82f6" stroke-width="4"/></svg>`,
+            dip: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="15" y="50" width="20" height="35" fill="none" stroke="#cbd5e1" stroke-width="3"/><circle cx="50" cy="30" r="5" fill="#3b82f6"/><line x1="50" y1="35" x2="50" y2="55" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="35" x2="35" y2="50" stroke="#3b82f6" stroke-width="3"/><line x1="35" y1="50" x2="35" y2="65" stroke="#3b82f6" stroke-width="3"/><line x1="50" y1="55" x2="70" y2="55" stroke="#3b82f6" stroke-width="4"/><line x1="70" y1="55" x2="70" y2="80" stroke="#3b82f6" stroke-width="4"/></svg>`,
+            plank: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,80 L90,80" stroke="#cbd5e1" stroke-width="4"/><circle cx="75" cy="55" r="5" fill="#3b82f6"/><line x1="75" y1="55" x2="25" y2="65" stroke="#3b82f6" stroke-width="4"/><line x1="25" y1="65" x2="25" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="75" y1="60" x2="75" y2="75" stroke="#3b82f6" stroke-width="3"/><line x1="75" y1="75" x2="85" y2="80" stroke="#3b82f6" stroke-width="3"/></svg>`,
+            row: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="85" y="10" width="5" height="80" fill="#cbd5e1"/><circle cx="40" cy="40" r="5" fill="#3b82f6"/><line x1="40" y1="45" x2="30" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="40" y1="45" x2="50" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="40" y1="45" x2="40" y2="25" stroke="#3b82f6" stroke-width="4"/><line x1="40" y1="35" x2="85" y2="35" stroke="#3b82f6" stroke-width="3"/></svg>`,
+            bridge: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,80 L90,80" stroke="#cbd5e1" stroke-width="4"/><circle cx="20" cy="70" r="5" fill="#3b82f6"/><line x1="20" y1="70" x2="50" y2="50" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="50" x2="80" y2="70" stroke="#3b82f6" stroke-width="4"/><line x1="80" y1="70" x2="80" y2="80" stroke="#3b82f6" stroke-width="4"/></svg>`,
+            pike: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,80 L90,80" stroke="#cbd5e1" stroke-width="4"/><circle cx="50" cy="70" r="5" fill="#3b82f6"/><line x1="50" y1="70" x2="25" y2="40" stroke="#3b82f6" stroke-width="4"/><line x1="25" y1="40" x2="45" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="25" y1="40" x2="15" y2="80" stroke="#3b82f6" stroke-width="3"/></svg>`,
+            calf: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M20,85 L80,85" stroke="#cbd5e1" stroke-width="4"/><circle cx="50" cy="20" r="5" fill="#3b82f6"/><line x1="50" y1="25" x2="50" y2="50" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="50" x2="45" y2="80" stroke="#3b82f6" stroke-width="4"/><line x1="50" y1="50" x2="55" y2="80" stroke="#3b82f6" stroke-width="4"/><path d="M45,80 L45,75 L55,75" fill="none" stroke="#ef4444" stroke-width="2"/></svg>`,
+            superman: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,80 L90,80" stroke="#cbd5e1" stroke-width="4"/><ellipse cx="50" cy="75" rx="15" ry="5" fill="#3b82f6"/><line x1="65" y1="75" x2="85" y2="65" stroke="#3b82f6" stroke-width="4"/><line x1="35" y1="75" x2="15" y2="65" stroke="#3b82f6" stroke-width="4"/><circle cx="15" cy="65" r="4" fill="#3b82f6"/></svg>`,
+            seated_row: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,80 L90,80" stroke="#cbd5e1" stroke-width="4"/><circle cx="25" cy="45" r="5" fill="#3b82f6"/><line x1="25" y1="50" x2="25" y2="70" stroke="#3b82f6" stroke-width="4"/><line x1="25" y1="70" x2="45" y2="70" stroke="#3b82f6" stroke-width="4"/><line x1="25" y1="55" x2="60" y2="65" stroke="#3b82f6" stroke-width="3"/><path d="M60,65 Q70,60 60,55" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,4"/></svg>`
+        };
+
+        // --- DATA: Workout Plan ---
+        const workoutData = {
+            1: {
+                title: "Day 1: Push (Chest/Triceps)",
+                focus: "Upper Body Pushing",
+                exercises: [
+                    { name: "Push-Ups", sets: "3", reps: "8-12", icon: icons.pushup, desc: "Hands shoulder-width apart. Lower chest to floor. Keep core tight. If too hard, do on knees.", type: "Chest" },
+                    { name: "Pike Push-Ups", sets: "3", reps: "6-10", icon: icons.pike, desc: "Downward dog position. Lower head towards floor. Targets shoulders.", type: "Shoulders" },
+                    { name: "Chair Dips", sets: "3", reps: "10-15", icon: icons.dip, desc: "Hands on chair edge, legs out. Lower hips until elbows are 90 degrees.", type: "Triceps" },
+                    { name: "Plank", sets: "3", reps: "30-60s", icon: icons.plank, desc: "Hold body in straight line on forearms. Don't let hips sag.", type: "Core" }
+                ]
+            },
+            2: {
+                title: "Day 2: Pull (Back/Biceps)",
+                focus: "Upper Body Pulling",
+                exercises: [
+                    { name: "Doorframe Rows", sets: "4", reps: "10-15", icon: icons.row, desc: "Stand in doorframe, grab frame, lean back, pull chest forward. Lower feet for harder difficulty.", type: "Back" },
+                    { name: "Superman Holds", sets: "3", reps: "15-20", icon: icons.superman, desc: "Lie on stomach. Lift arms and legs simultaneously. Hold for 2s at top.", type: "Lower Back" },
+                    { name: "Towel Bicep Curls", sets: "3", reps: "12-15", icon: icons.row, desc: "Use a towel loop held by your foot (or heavy bag). Pull against resistance.", type: "Biceps" },
+                    { name: "Seated Towel Rows", sets: "3", reps: "12-15", icon: icons.seated_row, desc: "Sit on floor, legs extended. Loop towel around feet. Pull towel to waist while pressing feet forward.", type: "Back" }
+                ]
+            },
+            3: {
+                title: "Day 3: Legs A",
+                focus: "Lower Body Strength",
+                exercises: [
+                    { name: "Bodyweight Squats", sets: "4", reps: "15-20", icon: icons.squat, desc: "Feet shoulder-width. Sit back like into a chair. Keep chest up.", type: "Quads/Glutes" },
+                    { name: "Reverse Lunges", sets: "3", reps: "10/leg", icon: icons.lunge, desc: "Step back, drop back knee near floor. Push up through front heel.", type: "Quads" },
+                    { name: "Glute Bridges", sets: "3", reps: "15-20", icon: icons.bridge, desc: "Lie on back, knees bent. Drive hips to ceiling. Squeeze glutes at top.", type: "Glutes" },
+                    { name: "Calf Raises", sets: "3", reps: "20", icon: icons.calf, desc: "Stand on edge of step (or flat floor). Lift heels high. Pause.", type: "Calves" }
+                ]
+            },
+            4: {
+                title: "Day 4: Push (Variation)",
+                focus: "Upper Body Endurance",
+                exercises: [
+                    { name: "Wide Push-Ups", sets: "3", reps: "8-12", icon: icons.pushup, desc: "Hands wider than shoulders. Focuses more on chest.", type: "Chest" },
+                    { name: "Lateral Raises", sets: "3", reps: "15", icon: icons.pike, desc: "Use water bottles or cans. Lift arms to side until parallel with floor.", type: "Shoulders" },
+                    { name: "Close Grip Push-Ups", sets: "3", reps: "8-10", icon: icons.pushup, desc: "Hands touching (diamond shape). Focuses on triceps.", type: "Triceps" },
+                    { name: "Side Plank", sets: "3", reps: "30s/side", icon: icons.plank, desc: "Lie on side, lift hips. Keep body straight.", type: "Core" }
+                ]
+            },
+            5: {
+                title: "Day 5: Pull (Variation)",
+                focus: "Back Width & Rear Delts",
+                exercises: [
+                    { name: "Single Arm Rows", sets: "3", reps: "12/arm", icon: icons.row, desc: "Use a heavy water jug or backpack. Hand on chair/wall support. Pull weight to hip.", type: "Back" },
+                    { name: "Doorframe Face Pulls", sets: "3", reps: "15", icon: icons.row, desc: "Hold doorframe, lean back. Pull body towards hands aiming for forehead level.", type: "Rear Delts" },
+                    { name: "Reverse Snow Angels", sets: "3", reps: "15", icon: icons.superman, desc: "Lie on stomach. Move arms from sides to overhead in arc motion. Keep hands off floor.", type: "Upper Back" },
+                    { name: "Leg Raises", sets: "3", reps: "10-15", icon: icons.bridge, desc: "Lie on back. Lift straight legs up to 90 degrees. Lower slowly.", type: "Abs" }
+                ]
+            },
+            6: {
+                title: "Day 6: Legs B",
+                focus: "Unilateral & Posterior",
+                exercises: [
+                    { name: "Split Squats", sets: "3", reps: "10/leg", icon: icons.lunge, desc: "Static lunge position. Lower down and up without stepping.", type: "Quads" },
+                    { name: "Single Leg Glute Bridge", sets: "3", reps: "10/leg", icon: icons.bridge, desc: "One leg in air, drive hips up with other leg.", type: "Glutes" },
+                    { name: "Wall Sit", sets: "3", reps: "45-60s", icon: icons.squat, desc: "Back against wall, knees at 90 degrees. Hold.", type: "Quads" },
+                    { name: "Calf Raises", sets: "4", reps: "15", icon: icons.calf, desc: "Do these on a step if possible for more stretch.", type: "Calves" }
+                ]
+            },
+            7: {
+                title: "Day 7: Rest Day",
+                focus: "Recovery",
+                exercises: [
+                    { name: "Light Walk", sets: "1", reps: "20 min", icon: icons.lunge, desc: "Keep blood flowing, help recovery.", type: "Cardio" },
+                    { name: "Stretching", sets: "1", reps: "10 min", icon: icons.superman, desc: "Focus on tight areas (usually hips and chest).", type: "Mobility" }
+                ]
+            }
+        };
+
+        let currentDay = 1;
+        let timerInterval;
+
+        // --- FUNCTIONS ---
+
+        function init() {
+            renderTabs();
+            loadDay(1);
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('dayTabs');
+            container.innerHTML = '';
+            for (let i = 1; i <= 7; i++) {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn flex-shrink-0 px-4 py-2 rounded-lg border-2 border-gray-200 font-semibold text-gray-600 transition-all ${i === currentDay ? 'active' : 'bg-white hover:bg-gray-50'}`;
+                btn.textContent = i === 7 ? 'Rest' : `Day ${i}`;
+                btn.onclick = () => loadDay(i);
+                container.appendChild(btn);
+            }
+        }
+
+        function loadDay(day) {
+            currentDay = day;
+            renderTabs();
+            
+            const data = workoutData[day];
+            const container = document.getElementById('workoutContainer');
+            
+            let html = `
+                <div class="fade-in mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">${data.title}</h2>
+                    <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-semibold mt-1">${data.focus}</span>
+                </div>
+            `;
+
+            if(day === 7) {
+                 html += `
+                    <div class="bg-green-50 p-6 rounded-xl border border-green-200 text-center fade-in">
+                        <i class="fas fa-mug-hot text-4xl text-green-500 mb-4"></i>
+                        <h3 class="text-xl font-bold text-green-800 mb-2">Rest & Recovery</h3>
+                        <p class="text-green-700">Great job this week! Take today to relax, eat well, and stretch lightly. Your muscles grow while you rest.</p>
+                    </div>
+                 `;
+            } else {
+                data.exercises.forEach(ex => {
+                    html += `
+                        <div class="exercise-card bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex gap-4 items-start fade-in">
+                            <div class="w-20 h-20 flex-shrink-0 bg-gray-50 rounded-lg p-2 border border-gray-200">
+                                ${ex.icon}
+                            </div>
+                            <div class="flex-grow">
+                                <div class="flex justify-between items-start">
+                                    <h4 class="font-bold text-gray-800 text-lg">${ex.name}</h4>
+                                    <span class="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-1 rounded">${ex.type}</span>
+                                </div>
+                                <div class="flex gap-3 mt-1 mb-2 text-sm font-semibold text-blue-600">
+                                    <span><i class="fas fa-layer-group"></i> ${ex.sets} Sets</span>
+                                    <span><i class="fas fa-redo"></i> ${ex.reps} Reps</span>
+                                </div>
+                                <p class="text-sm text-gray-500 leading-snug">${ex.desc}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            let remaining = seconds;
+            const display = document.getElementById('timerDisplay');
+            
+            // Visual updates
+            display.classList.remove('text-gray-800');
+            display.classList.add('text-blue-600');
+            display.textContent = formatTime(remaining);
+
+            timerInterval = setInterval(() => {
+                remaining--;
+                display.textContent = formatTime(remaining);
+                
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    display.textContent = "00:00";
+                    display.classList.remove('text-blue-600');
+                    display.classList.add('text-green-600');
+                    
+                    // --- PIXEL-STYLE ALARM LOGIC ---
+                    
+                    // 1. Play Digital Alarm Sound
+                    try {
+                        // This uses a digital clock alarm sound (beep-beep-beep)
+                        const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+                        audio.volume = 1.0;
+                        audio.play();
+                    } catch (e) {
+                        console.log("Audio play failed (interaction required)");
+                    }
+
+                    // 2. Stronger "Phone Alarm" Vibration (Android only)
+                    // Pattern: Vibrate 500ms, Pause 200ms, Vibrate 500ms...
+                    if(navigator.vibrate) {
+                        navigator.vibrate([500, 200, 500, 200, 500, 200, 500]); 
+                    }
+                }
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function toggleInfo() {
+            const modal = document.getElementById('infoModal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Init App
+        init();
+    </script>
+</body>
+</html>
